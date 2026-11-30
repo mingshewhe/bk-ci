@@ -24,6 +24,7 @@ import com.tencent.devops.process.pojo.trigger.PipelineTriggerValidateDetail
 import com.tencent.devops.process.trigger.pac.common.Constansts
 import com.tencent.devops.process.yaml.pac.PipelineYamlConfigParser
 import com.tencent.devops.process.yaml.transfer.PipelineTransferException
+import com.tencent.devops.process.yaml.transfer.PipelineTransferValidateDetail
 import com.tencent.devops.repository.api.ServiceRepositoryResource
 import com.tencent.devops.repository.pojo.Repository
 import com.tencent.devops.scm.api.pojo.repository.git.GitScmServerRepository
@@ -78,29 +79,42 @@ class PipelineYamlConfigService(
         content: String
     ) {
         val result = PipelineYamlConfigParser.parse(content)
-        val config = result.config ?: run {
-            logger.info("pac config parse failed|$projectId|$repoHashId|${result.errors}")
-            pipelineYamlConfigDao.saveParseFailed(
-                dslContext = dslContext,
-                projectId = projectId,
-                repoHashId = repoHashId,
-                errors = PipelineTransferFailed(
-                    errorCode = PacMessageCode.ERROR_PAC_CONFIG_PARSE_FAILED,
-                    details = result.errors.map {
-                        PipelineTriggerValidateDetail(messageCode = it.messageCode, params = it.params)
-                    }
-                )
-            )
-            throw PipelineTransferException(
-                errorCode = PacMessageCode.ERROR_PAC_CONFIG_PARSE_FAILED,
-                validateDetails = result.errors
-            )
-        }
+        val config = result.config ?: saveParseFailed(
+            projectId = projectId,
+            repoHashId = repoHashId,
+            errors = result.errors
+        )
         pipelineYamlConfigDao.saveParseSuccess(
             dslContext = dslContext,
             projectId = projectId,
             repoHashId = repoHashId,
             config = config
+        )
+    }
+
+    /**
+     * 记录解析失败原因,保留上一次解析成功的配置
+     */
+    private fun saveParseFailed(
+        projectId: String,
+        repoHashId: String,
+        errors: List<PipelineTransferValidateDetail>
+    ): Nothing {
+        logger.info("pac config parse failed|$projectId|$repoHashId|$errors")
+        pipelineYamlConfigDao.saveParseFailed(
+            dslContext = dslContext,
+            projectId = projectId,
+            repoHashId = repoHashId,
+            errors = PipelineTransferFailed(
+                errorCode = PacMessageCode.ERROR_PAC_CONFIG_PARSE_FAILED,
+                details = errors.map {
+                    PipelineTriggerValidateDetail(messageCode = it.messageCode, params = it.params)
+                }
+            )
+        )
+        throw PipelineTransferException(
+            errorCode = PacMessageCode.ERROR_PAC_CONFIG_PARSE_FAILED,
+            validateDetails = errors
         )
     }
 
