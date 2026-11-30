@@ -118,6 +118,24 @@ BEGIN
             COMMENT '回调来源,MODEL-编排,API-接口';
     END IF;
 
+    IF NOT EXISTS(SELECT 1
+                  FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = db
+                    AND TABLE_NAME = 'T_PIPELINE_VIEW'
+                    AND COLUMN_NAME = 'DISPLAY_NAME') THEN
+        ALTER TABLE `T_PIPELINE_VIEW`
+            ADD COLUMN `DISPLAY_NAME` varchar(255) DEFAULT NULL COMMENT '展示名称,为空时展示NAME';
+    END IF;
+
+    IF NOT EXISTS(SELECT 1
+                  FROM information_schema.COLUMNS
+                  WHERE TABLE_SCHEMA = db
+                    AND TABLE_NAME = 'T_PIPELINE_YAML_VIEW'
+                    AND COLUMN_NAME = 'DISPLAY_NAME') THEN
+        ALTER TABLE `T_PIPELINE_YAML_VIEW`
+            ADD COLUMN `DISPLAY_NAME` varchar(255) DEFAULT NULL COMMENT '流水线组展示名';
+    END IF;
+
     COMMIT;
 END <CI_UBF>
 DELIMITER ;

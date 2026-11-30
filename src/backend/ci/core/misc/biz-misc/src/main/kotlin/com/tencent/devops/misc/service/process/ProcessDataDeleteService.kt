@@ -303,6 +303,7 @@ class ProcessDataDeleteService @Autowired constructor(
             processDataDeleteDao::deletePipelineYamlSync,
             processDataDeleteDao::deletePipelineYamlBranchFile,
             processDataDeleteDao::deletePipelineYamlView,
+            processDataDeleteDao::deletePipelineYamlConfig,
             processDataDeleteDao::deletePipelineTriggerEvent,
             processDataDeleteDao::deleteProjectPipelineCallbackHistory
         ).forEach { it(dslContext, projectId) }

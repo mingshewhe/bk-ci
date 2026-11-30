@@ -8,7 +8,10 @@ enum class YamlFileType {
     PIPELINE,
 
     @Schema(description = "模板")
-    TEMPLATE;
+    TEMPLATE,
+
+    @Schema(description = "PAC代码库配置文件")
+    CONFIG;
 
     /**
      * 是否可以执行
@@ -20,6 +23,7 @@ enum class YamlFileType {
     companion object {
         fun getFileType(filePath: String): YamlFileType {
             return when {
+                filePath == ".ci/.bkci-pac.yml" -> CONFIG
                 filePath.startsWith(".ci/templates") -> TEMPLATE
                 else -> PIPELINE
             }
